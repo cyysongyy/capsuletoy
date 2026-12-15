@@ -38,6 +38,8 @@ dialog img{max-width:100%;max-height:42vh;border-radius:12px;margin:10px 0}
 label.big{background:#f4a261;border-radius:12px;cursor:pointer}
 textarea{width:100%;height:240px;font:inherit;font-size:15px;padding:10px;border:1px solid #ddd;border-radius:10px}
 select{font:inherit;padding:8px;border-radius:10px}
+.bar{display:grid;grid-template-columns:76px 1fr 40px;align-items:center;gap:8px;margin:7px 0;font-size:14px}
+.bar i{display:block;height:18px;border-radius:0 6px 6px 0;background:#2a9d8f}.bar b{text-align:right}
 .note{font-size:13px;color:#8a7568;margin:8px 0;line-height:1.6}
 </style>
 </head>
@@ -48,6 +50,7 @@ select{font:inherit;padding:8px;border-radius:10px}
 <section class="tab" id="t-stat">
   <div class="chips"><button id="bySeat" class="on">依班級座號</button><button id="byCount">依扭蛋次數</button><button id="csv">匯出 CSV</button></div>
   <div class="chips"><select id="yr" aria-label="學年度"></select><select id="cf" aria-label="班級"></select></div>
+  <div class="card"><h3 id="chartTitle"></h3><div id="chart"></div></div>
   <div class="card"><table><thead><tr><th>班級座號</th><th>姓名</th><th>該學年</th><th>歷年總計</th></tr></thead><tbody id="stats"></tbody></table></div>
 </section>
 <section class="tab" id="t-album"><div class="chips"><select id="ay" aria-label="學年度"></select><select id="who" aria-label="學生"></select></div><div class="photos" id="album"></div></section>
@@ -73,7 +76,7 @@ select{font:inherit;padding:8px;border-radius:10px}
 </dialog>
 
 <script>
-const DEFAULT=[{"id": "b0", "c": "一甲", "no": 1, "name": "吳0彤", "base": 0}, {"id": "b1", "c": "一甲", "no": 2, "name": "黃0云", "base": 0}, {"id": "b2", "c": "一甲", "no": 3, "name": "黃0誌", "base": 0}, {"id": "b3", "c": "二甲", "no": 1, "name": "許0文", "base": 5}, {"id": "b4", "c": "二甲", "no": 2, "name": "許0仁", "base": 6}, {"id": "b5", "c": "二甲", "no": 3, "name": "許0峰", "base": 0}, {"id": "b6", "c": "二甲", "no": 4, "name": "黃0忻", "base": 5}, {"id": "b7", "c": "二甲", "no": 5, "name": "黃0孜", "base": 3}, {"id": "b8", "c": "二甲", "no": 6, "name": "薛0尹", "base": 0}, {"id": "b9", "c": "二甲", "no": 7, "name": "蔡0汝", "base": 1}, {"id": "b10", "c": "二甲", "no": 8, "name": "陳0浩", "base": 12}, {"id": "b11", "c": "三甲", "no": 1, "name": "黃0傑", "base": 0}, {"id": "b12", "c": "三甲", "no": 2, "name": "李0妤", "base": 4}, {"id": "b13", "c": "三甲", "no": 3, "name": "李0臻", "base": 9}, {"id": "b14", "c": "三甲", "no": 4, "name": "許0婷", "base": 4}, {"id": "b15", "c": "三甲", "no": 5, "name": "王0巧", "base": 2}, {"id": "b16", "c": "三甲", "no": 6, "name": "黃0予", "base": 0}, {"id": "b17", "c": "三甲", "no": 7, "name": "陳0苓", "base": 6}, {"id": "b18", "c": "四甲", "no": 1, "name": "王0安", "base": 13}, {"id": "b19", "c": "四甲", "no": 2, "name": "吳0蓁", "base": 8}, {"id": "b20", "c": "四甲", "no": 3, "name": "張0芸", "base": 13}, {"id": "b21", "c": "四甲", "no": 4, "name": "郭0土", "base": 3}, {"id": "b22", "c": "四甲", "no": 5, "name": "李0恩", "base": 3}, {"id": "b23", "c": "四甲", "no": 6, "name": "夏0妍", "base": 1}, {"id": "b24", "c": "四甲", "no": 7, "name": "黃0豪", "base": 0}, {"id": "b25", "c": "五甲", "no": 1, "name": "王0弘", "base": 4}, {"id": "b26", "c": "五甲", "no": 2, "name": "王0龍", "base": 18}, {"id": "b27", "c": "五甲", "no": 3, "name": "戴0安", "base": 4}, {"id": "b28", "c": "六甲", "no": 1, "name": "徐0科", "base": 11}, {"id": "b29", "c": "六甲", "no": 2, "name": "張0𧙗", "base": 9}, {"id": "b30", "c": "六甲", "no": 3, "name": "張0瑜", "base": 5}, {"id": "b31", "c": "六甲", "no": 4, "name": "林0璽", "base": 5}, {"id": "b32", "c": "六甲", "no": 5, "name": "施0妍", "base": 7}, {"id": "b33", "c": "未分班", "no": 0, "name": "韓0宸", "base": 4}, {"id": "b34", "c": "未分班", "no": 0, "name": "施0宇", "base": 4}, {"id": "b35", "c": "未分班", "no": 0, "name": "田0丞", "base": 8}, {"id": "b36", "c": "未分班", "no": 0, "name": "王0怡", "base": 8}, {"id": "b37", "c": "未分班", "no": 0, "name": "林0菲", "base": 4}, {"id": "b38", "c": "未分班", "no": 0, "name": "莊0隆", "base": 3}, {"id": "b39", "c": "未分班", "no": 0, "name": "王0傑", "base": 3}, {"id": "b40", "c": "未分班", "no": 0, "name": "黃0妤", "base": 4}, {"id": "b41", "c": "未分班", "no": 0, "name": "吳0宇", "base": 1}];
+const DEFAULT=[{"id": "b0", "c": "一甲", "no": 1, "name": "吳0彤", "base": 0}, {"id": "b1", "c": "一甲", "no": 2, "name": "黃0云", "base": 0}, {"id": "b2", "c": "一甲", "no": 3, "name": "黃0誌", "base": 0}, {"id": "b3", "c": "二甲", "no": 1, "name": "許0文", "base": 5}, {"id": "b4", "c": "二甲", "no": 2, "name": "許0仁", "base": 6}, {"id": "b5", "c": "二甲", "no": 3, "name": "許0峰", "base": 0}, {"id": "b6", "c": "二甲", "no": 4, "name": "黃0忻", "base": 5}, {"id": "b7", "c": "二甲", "no": 5, "name": "黃0孜", "base": 3}, {"id": "b8", "c": "二甲", "no": 6, "name": "薛0尹", "base": 0}, {"id": "b9", "c": "二甲", "no": 7, "name": "蔡0汝", "base": 1}, {"id": "b10", "c": "二甲", "no": 8, "name": "陳0浩", "base": 12}, {"id": "b11", "c": "三甲", "no": 1, "name": "黃0傑", "base": 0}, {"id": "b12", "c": "三甲", "no": 2, "name": "李0妤", "base": 4}, {"id": "b13", "c": "三甲", "no": 3, "name": "李0臻", "base": 9}, {"id": "b14", "c": "三甲", "no": 4, "name": "許0婷", "base": 4}, {"id": "b15", "c": "三甲", "no": 5, "name": "王0巧", "base": 2}, {"id": "b16", "c": "三甲", "no": 6, "name": "黃0予", "base": 0}, {"id": "b17", "c": "三甲", "no": 7, "name": "陳0苓", "base": 6}, {"id": "b18", "c": "四甲", "no": 1, "name": "王0安", "base": 13}, {"id": "b19", "c": "四甲", "no": 2, "name": "吳0蓁", "base": 8}, {"id": "b20", "c": "四甲", "no": 3, "name": "張0芸", "base": 13}, {"id": "b21", "c": "四甲", "no": 4, "name": "郭0土", "base": 3}, {"id": "b22", "c": "四甲", "no": 5, "name": "李0恩", "base": 3}, {"id": "b23", "c": "四甲", "no": 6, "name": "夏0妍", "base": 1}, {"id": "b24", "c": "四甲", "no": 7, "name": "黃0豪", "base": 0}, {"id": "b25", "c": "五甲", "no": 1, "name": "王0弘", "base": 4}, {"id": "b26", "c": "五甲", "no": 2, "name": "王0龍", "base": 18}, {"id": "b27", "c": "五甲", "no": 3, "name": "戴0安", "base": 4}, {"id": "b28", "c": "六甲", "no": 1, "name": "徐0科", "base": 11}, {"id": "b29", "c": "六甲", "no": 2, "name": "張0𧙗", "base": 9}, {"id": "b30", "c": "六甲", "no": 3, "name": "張0瑜", "base": 5}, {"id": "b31", "c": "六甲", "no": 4, "name": "林0璽", "base": 5}, {"id": "b32", "c": "六甲", "no": 5, "name": "施0妍", "base": 7}];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let db,roster=[],recs=[],cls,cur,n=1,photo=null,sort='seat',year=115,yr=115,cf='',ay='';
@@ -114,11 +117,20 @@ function render(){
   if(!cs.includes(cf))cf='';
   $('cf').innerHTML='<option value="">全部班級</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');$('cf').value=cf;
   $('stats').innerHTML=rows().map(s=>`<tr data-id="${s.id}"><td>${esc(classAt(s,yr))} ${s.no||''}</td><td>${esc(s.name)}</td><td><b>${count(s,yr)}</b></td><td>${total(s.id)}</td></tr>`).join('');
+  chart();
   $('ay').innerHTML='<option value="">全部學年度</option>'+opts;$('ay').value=ay;
   const sel=$('who').value;
   $('who').innerHTML='<option value="">全部學生</option>'+roster.map(s=>`<option value="${s.id}">${s.out?'（離校）':''}${esc(s.c)} ${esc(s.name)}</option>`).join('');
   $('who').value=find(sel)?sel:'';
   album();
+}
+function chart(){
+  const all=roster.filter(s=>inYear(s,yr));
+  const data=cf?all.filter(s=>classAt(s,yr)===cf).map(s=>[s.name,count(s,yr)]).sort((a,b)=>b[1]-a[1])
+    :sortC(all.map(s=>classAt(s,yr))).map(c=>[c,all.filter(s=>classAt(s,yr)===c).reduce((a,s)=>a+count(s,yr),0)]);
+  const max=Math.max(1,...data.map(d=>d[1]));
+  $('chartTitle').textContent=cf?`${yr} 學年度 ${cf}各人次數`:`${yr} 學年度各班總次數`;
+  $('chart').innerHTML=data.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span><i style="width:${v/max*100}%"></i></span><b>${v}</b></div>`).join('');
 }
 function album(){
   const f=$('who').value;
