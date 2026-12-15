@@ -7,44 +7,45 @@
 <title>辰光榮譽扭蛋</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,"PingFang TC","Noto Sans TC",sans-serif;background:#fff8ee;color:#3b2f2a;padding-bottom:84px;font-size:17px}
+body{font-family:system-ui,"PingFang TC","Noto Sans TC",sans-serif;background:#fff8ee;color:#3b2f2a;padding-bottom:6rem;font-size:1rem}
+html{font-size:20px}
 header{background:#e76f51;color:#fff;padding:14px 16px;text-align:center}
-header h1{font-size:21px}header p{font-size:13px;opacity:.9}
+header h1{font-size:1.235rem}header p{font-size:0.765rem;opacity:.9}
 main{max-width:720px;margin:auto;padding:14px}
 .tab{display:none}.tab.on{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 button{font:inherit;border:0;border-radius:12px;padding:10px 14px;cursor:pointer;background:#f1e4d3;color:inherit}
 button.on,.primary{background:#2a9d8f;color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6rem,1fr));gap:10px}
 .stu{background:#fff;box-shadow:0 2px 6px #0001;padding:12px 6px;line-height:1.4}
-.stu small{display:block;color:#8a7568;font-size:12px}.stu b{display:block}
+.stu small{display:block;color:#8a7568;font-size:0.706rem}.stu b{display:block}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px #0001}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid #eee;text-align:left}
 td:nth-child(n+3),th:nth-child(n+3){text-align:right}
 tr[data-id]{cursor:pointer}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.ph{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px #0001;font-size:13px}
+.ph{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px #0001;font-size:0.765rem}
 .ph img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .ph .none{aspect-ratio:1;display:grid;place-items:center;background:#f1e4d3}
-.ph div.t{padding:8px}.ph button{font-size:12px;padding:4px 8px;margin-top:4px}
+.ph div.t{padding:8px}.ph button{font-size:0.706rem;padding:4px 8px;margin-top:4px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-nav button{flex:1;margin:0 3px;padding:8px 2px;font-size:15px;white-space:nowrap}
+nav button{flex:1;margin:0 3px;padding:8px 2px;font-size:0.882rem;white-space:nowrap}
 dialog{border:0;border-radius:18px;padding:18px;width:min(94vw,420px);margin:auto;text-align:center}
 dialog::backdrop{background:#0007}
 dialog img{max-width:100%;max-height:42vh;border-radius:12px;margin:10px 0}
-.step{display:flex;justify-content:center;align-items:center;gap:18px;margin:14px 0;font-size:22px}
+.step{display:flex;justify-content:center;align-items:center;gap:18px;margin:14px 0;font-size:1.294rem}
 .row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
-.big{display:block;width:100%;padding:14px;margin-top:10px;font-size:19px}
+.big{display:block;width:100%;padding:14px;margin-top:10px;font-size:1.118rem}
 label.big{background:#f4a261;border-radius:12px;cursor:pointer}
-textarea{width:100%;height:240px;font:inherit;font-size:15px;padding:10px;border:1px solid #ddd;border-radius:10px}
+textarea{width:100%;height:240px;font:inherit;font-size:0.882rem;padding:10px;border:1px solid #ddd;border-radius:10px}
 select{font:inherit;padding:8px;border-radius:10px}
-.bar{display:grid;grid-template-columns:76px 1fr 40px;align-items:center;gap:8px;margin:7px 0;font-size:14px}
+.bar{display:grid;grid-template-columns:4.5rem 1fr 2.5rem;align-items:center;gap:8px;margin:7px 0;font-size:0.824rem}
 .bar i{display:block;height:18px;border-radius:0 6px 6px 0;background:#2a9d8f}.bar b{text-align:right}
-.note{font-size:13px;color:#8a7568;margin:8px 0;line-height:1.6}
+.note{font-size:0.765rem;color:#8a7568;margin:8px 0;line-height:1.6}
 </style>
 </head>
 <body>
-<header><h1>🎉 辰光榮譽扭蛋</h1><p id="sum"></p></header>
+<header><h1>🎉 辰光榮譽扭蛋</h1><p id="sum"></p><button id="zoom" style="margin-top:6px;padding:4px 14px;color:#3b2f2a"></button></header>
 <main>
 <section class="tab on" id="t-go"><div class="chips" id="classes"></div><div class="grid" id="students"></div></section>
 <section class="tab" id="t-stat">
@@ -234,6 +235,12 @@ $('restore').onchange=async e=>{
     roster=d.roster;recs=d.recs;year=yr=d.year||115;await saveAll();$('roster').value=rosterText();render();alert('還原完成');
   }catch{alert('這不是有效的備份檔')}
 };
+
+const SIZES=[['標準',17],['大',20],['特大',24]];
+let size=1;try{size=+(localStorage.getItem('gacha-size')??1)}catch{}
+const applySize=()=>{if(!SIZES[size])size=1;document.documentElement.style.fontSize=SIZES[size][1]+'px';$('zoom').textContent='🔍 字體：'+SIZES[size][0]};
+$('zoom').onclick=()=>{size=(size+1)%SIZES.length;applySize();try{localStorage.setItem('gacha-size',size)}catch{}};
+applySize();
 
 (async()=>{
   try{db=await open()}catch{document.querySelector('main').innerHTML='<p class="card">這個瀏覽器無法儲存資料，請改用 Safari 或 Chrome（不要用無痕模式）。</p>';return}
