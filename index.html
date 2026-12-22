@@ -7,6 +7,7 @@
 <title>辰光榮譽扭蛋</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 body{font-family:system-ui,"PingFang TC","Noto Sans TC",sans-serif;background:#fff8ee;color:#3b2f2a;padding-bottom:6rem;font-size:1rem}
 html{font-size:20px}
 header{background:#e76f51;color:#fff;padding:14px 16px;text-align:center}
@@ -31,6 +32,7 @@ tr[data-id]{cursor:pointer}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;margin:0 3px;padding:8px 2px;font-size:0.882rem;white-space:nowrap}
 dialog{border:0;border-radius:18px;padding:18px;width:min(94vw,420px);margin:auto;text-align:center}
+dialog{max-height:92vh;overflow:auto}
 dialog::backdrop{background:#0007}
 dialog img{max-width:100%;max-height:42vh;border-radius:12px;margin:10px 0}
 .step{display:flex;justify-content:center;align-items:center;gap:18px;margin:14px 0;font-size:1.294rem}
@@ -41,13 +43,18 @@ textarea{width:100%;height:240px;font:inherit;font-size:0.882rem;padding:10px;bo
 select{font:inherit;padding:8px;border-radius:10px}
 .bar{display:grid;grid-template-columns:4.5rem 1fr 2.5rem;align-items:center;gap:8px;margin:7px 0;font-size:0.824rem}
 .bar i{display:block;height:18px;border-radius:0 6px 6px 0;background:#2a9d8f}.bar b{text-align:right}
+#warn{background:#fff3cd;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:5.5rem;background:#3b2f2a;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:92vw}
+#toast button{background:#f4a261;padding:4px 12px}
+#q{width:100%;font:inherit;padding:10px;border:1px solid #ddd;border-radius:10px;margin-bottom:10px}
 .note{font-size:0.765rem;color:#8a7568;margin:8px 0;line-height:1.6}
 </style>
 </head>
 <body>
 <header><h1>🎉 辰光榮譽扭蛋</h1><p id="sum"></p><button id="zoom" style="margin-top:6px;padding:4px 14px;color:#3b2f2a"></button></header>
 <main>
-<section class="tab on" id="t-go"><div class="chips" id="classes"></div><div class="grid" id="students"></div></section>
+<div class="card" id="warn" hidden><span id="warnT"></span><button id="warnB" class="primary">立即備份</button></div>
+<section class="tab on" id="t-go"><input id="q" type="search" placeholder="🔍 搜尋學生姓名" aria-label="搜尋學生"><div class="chips" id="classes"></div><div class="grid" id="students"></div></section>
 <section class="tab" id="t-stat">
   <div class="chips"><button id="bySeat" class="on">依班級座號</button><button id="byCount">依扭蛋次數</button><button id="csv">匯出 CSV</button></div>
   <div class="chips"><select id="yr" aria-label="學年度"></select><select id="cf" aria-label="班級"></select></div>
@@ -60,10 +67,13 @@ select{font:inherit;padding:8px;border-radius:10px}
   <div class="card"><h3>升年級（目前 <span id="curY"></span> 學年度）</h3>
   <p class="note">六年級畢業，一到五年級各升一級，座號不變。新的一年級請貼在下面，一行一位：座號,姓名（也可以之後再到學生名單新增）。</p>
   <textarea id="fresh" style="height:120px" placeholder="1,王小明&#10;2,李小華"></textarea><button class="primary big" id="up">升上新學年度</button></div>
+  <div class="card"><h3>相簿密碼</h3><p class="note" id="pinS"></p><p class="note">設定後，打開「相簿」要輸入 4 到 8 位數字，離開網頁後會自動上鎖。這只是防別人隨手翻看，不是加密；備份檔內的照片不受密碼保護。</p>
+  <div class="row"><button id="pinSet">設定／更改密碼</button><button id="pinDel">移除密碼</button></div></div>
   <div class="card"><h3>備份</h3><p class="note">紀錄和照片只存在這台裝置的瀏覽器。清除瀏覽資料或換手機會不見，請定期下載備份。</p>
   <button class="big" id="backup">下載備份（含照片）</button><label class="big" style="display:block;text-align:center">還原備份<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
 </section>
 </main>
+<div id="toast" hidden><span id="toastT"></span><button id="undo">復原</button></div>
 <nav><button data-t="go" class="on">🥚 扭蛋</button><button data-t="stat">📊 統計</button><button data-t="album">📷 相簿</button><button data-t="set">⚙️ 設定</button></nav>
 
 <dialog id="dlg">
@@ -76,11 +86,17 @@ select{font:inherit;padding:8px;border-radius:10px}
   <div class="row"><button id="cancel">取消</button><button class="primary" id="ok">完成紀錄</button></div>
 </dialog>
 
+<dialog id="pinDlg"><h3 id="pinT"></h3>
+  <input id="pin1" type="password" inputmode="numeric" autocomplete="off" aria-label="密碼" style="width:100%;font:inherit;padding:10px;margin:10px 0;border:1px solid #ddd;border-radius:10px">
+  <input id="pin2" type="password" inputmode="numeric" autocomplete="off" aria-label="再輸入一次" placeholder="再輸入一次" style="width:100%;font:inherit;padding:10px;margin-bottom:6px;border:1px solid #ddd;border-radius:10px">
+  <p class="note" id="pinE" style="color:#c1121f"></p><div class="row"><button id="pinNo">取消</button><button class="primary" id="pinOk">確定</button></div></dialog>
 <script>
-const DEFAULT=[{"id": "b0", "c": "一甲", "no": 1, "name": "吳0彤", "base": 0}, {"id": "b1", "c": "一甲", "no": 2, "name": "黃0云", "base": 0}, {"id": "b2", "c": "一甲", "no": 3, "name": "黃0誌", "base": 0}, {"id": "b3", "c": "二甲", "no": 1, "name": "許0文", "base": 5}, {"id": "b4", "c": "二甲", "no": 2, "name": "許0仁", "base": 6}, {"id": "b5", "c": "二甲", "no": 3, "name": "許0峰", "base": 0}, {"id": "b6", "c": "二甲", "no": 4, "name": "黃0忻", "base": 5}, {"id": "b7", "c": "二甲", "no": 5, "name": "黃0孜", "base": 3}, {"id": "b8", "c": "二甲", "no": 6, "name": "薛0尹", "base": 0}, {"id": "b9", "c": "二甲", "no": 7, "name": "蔡0汝", "base": 1}, {"id": "b10", "c": "二甲", "no": 8, "name": "陳0浩", "base": 12}, {"id": "b11", "c": "三甲", "no": 1, "name": "黃0傑", "base": 0}, {"id": "b12", "c": "三甲", "no": 2, "name": "李0妤", "base": 4}, {"id": "b13", "c": "三甲", "no": 3, "name": "李0臻", "base": 9}, {"id": "b14", "c": "三甲", "no": 4, "name": "許0婷", "base": 4}, {"id": "b15", "c": "三甲", "no": 5, "name": "王0巧", "base": 2}, {"id": "b16", "c": "三甲", "no": 6, "name": "黃0予", "base": 0}, {"id": "b17", "c": "三甲", "no": 7, "name": "陳0苓", "base": 6}, {"id": "b18", "c": "四甲", "no": 1, "name": "王0安", "base": 13}, {"id": "b19", "c": "四甲", "no": 2, "name": "吳0蓁", "base": 8}, {"id": "b20", "c": "四甲", "no": 3, "name": "張0芸", "base": 13}, {"id": "b21", "c": "四甲", "no": 4, "name": "郭0土", "base": 3}, {"id": "b22", "c": "四甲", "no": 5, "name": "李0恩", "base": 3}, {"id": "b23", "c": "四甲", "no": 6, "name": "夏0妍", "base": 1}, {"id": "b24", "c": "四甲", "no": 7, "name": "黃0豪", "base": 0}, {"id": "b25", "c": "五甲", "no": 1, "name": "王0弘", "base": 4}, {"id": "b26", "c": "五甲", "no": 2, "name": "王0龍", "base": 18}, {"id": "b27", "c": "五甲", "no": 3, "name": "戴0安", "base": 4}, {"id": "b28", "c": "六甲", "no": 1, "name": "徐0科", "base": 11}, {"id": "b29", "c": "六甲", "no": 2, "name": "張0𧙗", "base": 9}, {"id": "b30", "c": "六甲", "no": 3, "name": "張0瑜", "base": 5}, {"id": "b31", "c": "六甲", "no": 4, "name": "林0璽", "base": 5}, {"id": "b32", "c": "六甲", "no": 5, "name": "施0妍", "base": 7}];
+const DEFAULT=[{"id": "b0", "c": "一甲", "no": 1, "name": "吳0彤", "base": 0}, {"id": "b1", "c": "一甲", "no": 2, "name": "黃0云", "base": 0}, {"id": "b2", "c": "一甲", "no": 3, "name": "黃0誌", "base": 0}, {"id": "b3", "c": "二甲", "no": 1, "name": "許0文", "base": 5}, {"id": "b4", "c": "二甲", "no": 2, "name": "許0仁", "base": 6}, {"id": "b5", "c": "二甲", "no": 3, "name": "許0峰", "base": 0}, {"id": "b6", "c": "二甲", "no": 4, "name": "黃0忻", "base": 5}, {"id": "b7", "c": "二甲", "no": 5, "name": "黃0孜", "base": 3}, {"id": "b8", "c": "二甲", "no": 6, "name": "薛0尹", "base": 0}, {"id": "b9", "c": "二甲", "no": 7, "name": "蔡0汝", "base": 1}, {"id": "b10", "c": "二甲", "no": 8, "name": "陳0浩", "base": 2}, {"id": "b11", "c": "三甲", "no": 1, "name": "黃0傑", "base": 0}, {"id": "b12", "c": "三甲", "no": 2, "name": "李0妤", "base": 4}, {"id": "b13", "c": "三甲", "no": 3, "name": "李0臻", "base": 9}, {"id": "b14", "c": "三甲", "no": 4, "name": "許0婷", "base": 4}, {"id": "b15", "c": "三甲", "no": 5, "name": "王0巧", "base": 2}, {"id": "b16", "c": "三甲", "no": 6, "name": "黃0予", "base": 0}, {"id": "b17", "c": "三甲", "no": 7, "name": "陳0苓", "base": 6}, {"id": "b18", "c": "四甲", "no": 1, "name": "王0安", "base": 13}, {"id": "b19", "c": "四甲", "no": 2, "name": "吳0蓁", "base": 8}, {"id": "b20", "c": "四甲", "no": 3, "name": "張0芸", "base": 13}, {"id": "b21", "c": "四甲", "no": 4, "name": "郭0土", "base": 3}, {"id": "b22", "c": "四甲", "no": 5, "name": "李0恩", "base": 3}, {"id": "b23", "c": "四甲", "no": 6, "name": "夏0妍", "base": 1}, {"id": "b24", "c": "四甲", "no": 7, "name": "黃0豪", "base": 0}, {"id": "b25", "c": "五甲", "no": 1, "name": "王0弘", "base": 4}, {"id": "b26", "c": "五甲", "no": 2, "name": "王0龍", "base": 18}, {"id": "b27", "c": "五甲", "no": 3, "name": "戴0安", "base": 4}, {"id": "b28", "c": "六甲", "no": 1, "name": "徐0科", "base": 11}, {"id": "b29", "c": "六甲", "no": 2, "name": "張0𧙗", "base": 9}, {"id": "b30", "c": "六甲", "no": 3, "name": "張0瑜", "base": 5}, {"id": "b31", "c": "六甲", "no": 4, "name": "林0璽", "base": 5}, {"id": "b32", "c": "六甲", "no": 5, "name": "施0妍", "base": 7}];
+const VER='202612220836';
+const seed=()=>Array.isArray(DEFAULT)?DEFAULT:Object.entries(DEFAULT).flatMap(([c,a])=>a.map(([no,name])=>({id:uid(),c,no,name})));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let db,roster=[],recs=[],cls,cur,n=1,photo=null,sort='seat',year=115,yr=115,cf='',ay='';
+let lim=60,pinHash=null,unlocked=false,pinDone,q='',lastB=0,toastTimer,lastRec,db,roster=[],recs=[],cls,cur,n=1,photo=null,sort='seat',year=115,yr=115,cf='',ay='';
 const GR='一二三四五六';
 const yearOf=r=>r.y||new Date(r.t).getFullYear()-(new Date(r.t).getMonth()>=7?1911:1912);
 const active=()=>roster.filter(s=>!s.out);
@@ -105,13 +121,16 @@ const classes=()=>sortC(active().map(s=>s.c));
 const rows=()=>{const a=roster.filter(s=>inYear(s,yr)&&(!cf||classAt(s,yr)===cf)).sort((a,b)=>rank(classAt(a,yr))-rank(classAt(b,yr))||a.no-b.no);if(sort==='count')a.sort((a,b)=>count(b,yr)-count(a,yr));return a};
 const day=t=>new Date(t).toLocaleDateString('zh-TW');
 
+function warn(){const since=lastB||Math.min(Infinity,...recs.map(r=>r.t));const d=(Date.now()-since)/864e5;$('warn').hidden=!(recs.length&&d>=(lastB?7:3));$('warnT').textContent=lastB?`已 ${Math.floor(d)} 天沒備份`:`有紀錄 ${Math.floor(d)} 天了，還沒備份過`;}
+function toast(t,undo){clearTimeout(toastTimer);$('toastT').textContent=t;$('undo').hidden=!undo;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,8000)}
 function render(){
+  warn();
   if(!classes().includes(cls))cls=classes()[0];
   if(!years().includes(yr))yr=year;
   $('curY').textContent=year;
   $('sum').textContent=`${year} 學年度｜滿 10 張扭一次｜本學年 ${roster.reduce((a,s)=>a+count(s,year),0)} 次`;
   $('classes').innerHTML=classes().map(c=>`<button data-c="${esc(c)}" class="${c===cls?'on':''}">${esc(c)}</button>`).join('');
-  $('students').innerHTML=active().filter(s=>s.c===cls).sort((a,b)=>a.no-b.no).map(s=>`<button class="stu" data-id="${s.id}"><small>${s.no?s.no+' 號':'&nbsp;'}</small><b>${esc(s.name)}</b><small>🥚 ${total(s.id)} 次</small></button>`).join('');
+  $('students').innerHTML=active().filter(s=>q?s.name.includes(q):s.c===cls).sort((a,b)=>a.no-b.no).map(s=>`<button class="stu" data-id="${s.id}"><small>${s.no?s.no+' 號':'&nbsp;'}</small><b>${esc(s.name)}</b><small>🥚 ${total(s.id)} 次</small></button>`).join('');
   const opts=years().map(y=>`<option value="${+y}">${+y} 學年度</option>`).join('');
   $('yr').innerHTML=opts;$('yr').value=yr;
   const cs=sortC(roster.filter(s=>inYear(s,yr)).map(s=>classAt(s,yr)));
@@ -136,8 +155,22 @@ function chart(){
 function album(){
   const f=$('who').value;
   const list=recs.filter(r=>(!f||r.sid===f)&&(!ay||yearOf(r)===+ay)).sort((a,b)=>b.t-a.t);
-  $('album').innerHTML=list.map(r=>`<div class="ph">${r.photo?`<img src="${esc(r.photo)}" alt="合照">`:'<div class="none">沒有照片</div>'}<div class="t"><b>${esc(label(r))}</b><br>${day(r.t)}・${r.n} 次<br>${r.photo?`<button data-save="${esc(r.id)}">下載</button> `:''}<button data-del="${esc(r.id)}">刪除</button></div></div>`).join('')||'<p class="note">還沒有紀錄。</p>';
+  const shown=list.slice(0,lim);
+  $('album').innerHTML=shown.map(r=>`<div class="ph">${r.photo?`<img loading="lazy" decoding="async" src="${esc(r.photo)}" alt="合照">`:'<div class="none">沒有照片</div>'}<div class="t"><b>${esc(label(r))}</b><br>${day(r.t)}・${r.n} 次<br>${r.photo?`<button data-save="${esc(r.id)}">下載</button> `:''}<button data-del="${esc(r.id)}">刪除</button></div></div>`).join('')||'<p class="note">還沒有紀錄。</p>';
+  if(list.length>lim)$('album').insertAdjacentHTML('beforeend',`<button id="more" class="big" style="grid-column:1/-1">顯示更多（還有 ${list.length-lim} 筆）</button>`);
 }
+const sha=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cg-gacha:'+v)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const pinAsk=(title,twice)=>new Promise(res=>{pinDone=res;$('pinT').textContent=title;$('pin1').value=$('pin2').value='';$('pin2').hidden=!twice;$('pinE').textContent='';$('pinDlg').showModal();$('pin1').focus()});
+$('pinNo').onclick=()=>{$('pinDlg').close();pinDone(null)};
+$('pinDlg').addEventListener('cancel',()=>pinDone(null));
+$('pinOk').onclick=()=>{const a=$('pin1').value;if(!/^\d{4,8}$/.test(a))return $('pinE').textContent='請輸入 4 到 8 位數字';if(!$('pin2').hidden&&a!==$('pin2').value)return $('pinE').textContent='兩次輸入不一樣';$('pinDlg').close();pinDone(a)};
+const verify=async()=>{if(!pinHash)return true;const v=await pinAsk('輸入相簿密碼');if(v===null)return false;if(await sha(v)===pinHash)return true;toast('密碼不對');return false};
+async function go(t){if(t==='album'&&!unlocked&&!await verify())return;if(t==='album')unlocked=true;show(t)}
+const pinUI=()=>{$('pinS').textContent=pinHash?'目前：已設定密碼':'目前：未設定'};
+$('pinSet').onclick=async()=>{if(!crypto?.subtle)return alert('這個瀏覽器不支援密碼功能');if(!await verify())return;
+  const v=await pinAsk('設定新密碼（4 到 8 位數字）',true);if(v===null)return;pinHash=await sha(v);unlocked=true;await tx('kv','readwrite',s=>s.put(pinHash,'pin'));pinUI();toast('密碼已設定')};
+$('pinDel').onclick=async()=>{if(!pinHash)return;if(!await verify())return;pinHash=null;await tx('kv','readwrite',s=>s.delete('pin'));pinUI();toast('已移除密碼')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)unlocked=false});
 function show(t){
   document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));
   document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('on',e.dataset.t===t));
@@ -160,28 +193,31 @@ async function onPhoto(e){
 $('cam').onchange=$('pick').onchange=onPhoto;
 
 $('classes').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cls=b.dataset.c;render()}};
+$('q').oninput=e=>{q=e.target.value.trim();render()};
 $('students').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;
   cur=find(b.dataset.id);photo=null;$('preview').hidden=true;setN(1);
   $('dName').textContent=`${cur.c} ${cur.name}`;$('dInfo').textContent=`目前累計 ${total(cur.id)} 次`;$('dlg').showModal()};
+$('undo').onclick=async()=>{const id=lastRec;if(!id)return;await tx('recs','readwrite',s=>s.delete(id));recs=recs.filter(x=>x.id!==id);lastRec=null;render();toast('已復原')};
+$('warnB').onclick=()=>$('backup').click?.();
 $('minus').onclick=()=>setN(n-1);$('plus').onclick=()=>setN(n+1);
 $('cancel').onclick=()=>$('dlg').close();
 $('ok').onclick=async()=>{
   if(!photo&&!confirm('還沒拍照，確定直接記錄嗎？'))return;
   const r={id:uid(),y:year,sid:cur.id,cls:cur.c,name:cur.name,n,t:Date.now(),photo};
   $('ok').disabled=true;
-  try{await tx('recs','readwrite',s=>s.put(r));recs.push(r);$('dlg').close();render();
-    setTimeout(()=>alert(`🎉 ${cur.name} 累計扭蛋 ${total(cur.id)} 次！`),50)}
+  try{await tx('recs','readwrite',s=>s.put(r));recs.push(r);$('dlg').close();lastRec=r.id;render();toast(`🎉 ${cur.name} 累計 ${total(cur.id)} 次`,true)}
   catch{alert('儲存失敗，裝置空間可能不足')}
   $('ok').disabled=false;
 };
-document.querySelector('nav').onclick=e=>{if(e.target.dataset.t)show(e.target.dataset.t)};
-$('stats').onclick=e=>{const tr=e.target.closest('[data-id]');if(tr){$('who').value=tr.dataset.id;ay='';$('ay').value='';album();show('album')}};
-$('who').onchange=album;
+document.querySelector('nav').onclick=e=>{if(e.target.dataset.t)go(e.target.dataset.t)};
+$('stats').onclick=e=>{const tr=e.target.closest('[data-id]');if(tr){$('who').value=tr.dataset.id;ay='';$('ay').value='';album();go('album')}};
+$('who').onchange=()=>{lim=60;album()};
 $('yr').onchange=e=>{yr=+e.target.value;render()};
 $('cf').onchange=e=>{cf=e.target.value;render()};
-$('ay').onchange=e=>{ay=e.target.value;album()};
+$('ay').onchange=e=>{ay=e.target.value;lim=60;album()};
 for(const [id,v] of [['bySeat','seat'],['byCount','count']])$(id).onclick=()=>{sort=v;$('bySeat').classList.toggle('on',v==='seat');$('byCount').classList.toggle('on',v==='count');render()};
 $('album').onclick=async e=>{
+  if(e.target.id==='more'){lim+=60;album();return}
   const {save,del}=e.target.dataset;
   if(save){const r=recs.find(x=>x.id===save);download(`${label(r)} ${day(r.t).replace(/\//g,'-')}.jpg`,await(await fetch(r.photo)).blob())}
   if(del&&confirm('刪除這筆紀錄和照片？次數也會扣回。')){await tx('recs','readwrite',s=>s.delete(del));recs=recs.filter(x=>x.id!==del);render()}
@@ -199,6 +235,8 @@ $('saveRoster').onclick=async()=>{
   const rows=lines.map(l=>l.split(/[,，\t]/).map(x=>x.trim()));
   const bad=rows.findIndex(r=>r.length!==3||!r[0]||!/^\d+$/.test(r[1])||!r[2]);
   if(!rows.length||bad>=0)return alert(`格式不對${bad>=0?'：'+lines[bad]:''}`);
+  const keys=rows.map(r=>r[0]+'-'+r[1]);const dup=keys.find((k,i)=>keys.indexOf(k)!==i);
+  if(dup)return alert('班級和座號重複：'+dup);
   const used=new Set();
   // 保留原有紀錄：先比對同班同座號，再比對姓名（升班時）
   const next=rows.map(([c,no,name])=>({c,no:+no,name,id:null}));
@@ -210,7 +248,7 @@ $('saveRoster').onclick=async()=>{
   const left=active().filter(o=>!used.has(o.id)&&total(o.id)).map(o=>({...o,out:year,hist:{...o.hist,[year]:o.c}}));
   roster=[...next,...roster.filter(o=>o.out),...left];await tx('kv','readwrite',s=>s.put(roster,'roster'));render();alert(`已儲存 ${active().length} 位學生`);
 };
-$('backup').onclick=()=>download(`扭蛋備份 ${day(Date.now()).replace(/\//g,'-')}.json`,new Blob([JSON.stringify({year,roster,recs})],{type:'application/json'}));
+$('backup').onclick=async()=>{lastB=Date.now();await tx('kv','readwrite',s=>s.put(lastB,'lastB'));warn();download(`扭蛋備份 ${day(Date.now()).replace(/\//g,'-')}.json`,new Blob([JSON.stringify({year,roster,recs})],{type:'application/json'}))};
 const saveAll=()=>new Promise((ok,no)=>{const t=db.transaction('kv','readwrite'),s=t.objectStore('kv');s.put(roster,'roster');s.put(year,'year');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)});
 $('up').onclick=async()=>{
   const fresh=$('fresh').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[,，\t]/).map(x=>x.trim()));
@@ -246,9 +284,19 @@ applySize();
   try{db=await open()}catch{document.querySelector('main').innerHTML='<p class="card">這個瀏覽器無法儲存資料，請改用 Safari 或 Chrome（不要用無痕模式）。</p>';return}
   navigator.storage?.persist?.();
   roster=await tx('kv','readonly',s=>s.get('roster'));
-  if(!roster){roster=DEFAULT;await tx('kv','readwrite',s=>s.put(roster,'roster'))}
   recs=await tx('recs','readonly',s=>s.getAll());
+  const ver=await tx('kv','readonly',s=>s.get('ver'));
+  if(!roster){roster=seed()}
+  else if(ver!==VER&&Array.isArray(DEFAULT)){
+    // 新版內建次數有更正：只更新「起始次數」，不動姓名和新紀錄
+    const m=new Map(DEFAULT.map(d=>[d.id,d]));
+    roster.forEach(s=>{const d=m.get(s.id);if(d&&!s.out&&(s.baseY||115)===(d.baseY||115))s.base=d.base||0});
+    roster=roster.filter(s=>!(s.c==='未分班'&&!m.has(s.id)&&!recs.some(r=>r.sid===s.id)));
+  }
+  await tx('kv','readwrite',s=>{s.put(roster,'roster');s.put(VER,'ver')});
   year=yr=await tx('kv','readonly',s=>s.get('year'))||115;
+  pinHash=await tx('kv','readonly',s=>s.get('pin'))||null;pinUI();
+  lastB=await tx('kv','readonly',s=>s.get('lastB'))||0;
   $('roster').value=rosterText();render();
 })();
 </script>
